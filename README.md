@@ -214,3 +214,4 @@ engine_app（组合根、主循环、Editor/Runtime 模式）
 | `docs/05-test-report.md` | 自动测试、ABI 测试、渲染冒烟、性能和验收记录 |
 | `docs/06-demo.md` | 5–10 分钟演示流程、讲解要点和答辩问答 |
 | `docs/07-learning-guide.md` | 从零阅读源码的教学路线、调用链、练习和自测题 |
+| `docs/08-module-teaching.md` | 按模块组织的分模块教学手册，含习题与参考答案 |
