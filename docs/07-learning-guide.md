@@ -96,7 +96,7 @@ OpenGLRenderer
 | `engine_scripting` | 加载 DLL、校验 ABI、管理脚本实例 | `engine/scripting/src/script_host.cpp:61` |
 | `engine_editor` | Hierarchy、Inspector、Assets、Console、Viewport | `engine/editor/src/editor.cpp:160` |
 | `engine_app` | 组合根、主循环、模式切换、保存/加载 | `app/src/application.cpp:369` |
-| `GameScripts` | 玩法逻辑和 C ABI 客户端 | `scripts/GameScripts/NativeAbi.cs` |
+| `GameScripts` | 玩法逻辑和 C ABI 客户端 | `scripts/GameScripts/` |
 
 ### 2.2 依赖方向
 
@@ -442,7 +442,7 @@ reset()
 
 ### 6.3 角色移动为什么“脚本先、物理后”
 
-`PlayerController.Update` 在 `scripts/GameScripts/NativeAbi.cs:416` 中做的是：
+`PlayerController.Update` 在 `scripts/GameScripts/Scripts/PlayerController.cs` 中做的是：
 
 1. 读取 WASD。
 2. 计算水平速度。
@@ -596,7 +596,7 @@ GetProcAddress 查找导出函数
 
 使用 `UserData` 指针把函数表绑定到具体的 `ScriptHost`，初始化过程在 `engine/scripting/src/script_host.cpp:253`。
 
-C# 侧镜像定义在 `scripts/GameScripts/NativeAbi.cs:73`，通过 `delegate* unmanaged[Cdecl]` 调用 C++。
+C# 侧镜像定义在 `scripts/GameScripts/Engine/NativeAbi.cs`，通过 `delegate* unmanaged[Cdecl]` 调用 C++。
 
 ### 8.4 实体句柄如何跨语言
 
@@ -627,15 +627,15 @@ C# 侧镜像定义在 `scripts/GameScripts/NativeAbi.cs:73`，通过 `delegate* 
 
 所有 C# 导出函数都有 `try/catch`，例如：
 
-- `L3D_ScriptCreate` 在 `scripts/GameScripts/NativeAbi.cs:933`
-- `L3D_ScriptUpdate` 在 `scripts/GameScripts/NativeAbi.cs:967`
-- `L3D_ScriptTrigger` 在 `scripts/GameScripts/NativeAbi.cs:995`
+- `L3D_ScriptCreate` 在 `scripts/GameScripts/Engine/NativeExports.cs`
+- `L3D_ScriptUpdate` 在 `scripts/GameScripts/Engine/NativeExports.cs`
+- `L3D_ScriptTrigger` 在 `scripts/GameScripts/Engine/NativeExports.cs`
 
 异常在 C# 边界内被记录，实例可能被移除，但不会跨 ABI 抛回 C++。
 
 ### 8.7 用 PlayerController 理解脚本职责
 
-`PlayerController` 位于 `scripts/GameScripts/NativeAbi.cs:405`，它只做以下事情：
+`PlayerController` 位于 `scripts/GameScripts/Scripts/PlayerController.cs`，它只做以下事情：
 
 1. 读取输入。
 2. 计算目标水平速度。
@@ -649,8 +649,8 @@ C# 侧镜像定义在 `scripts/GameScripts/NativeAbi.cs:73`，通过 `delegate* 
 
 | 脚本 | 行为 | 位置 |
 |---|---|---|
-| `DoorTrigger` | 进入触发器时设置开门状态，更新中平滑抬高门 | `scripts/GameScripts/NativeAbi.cs:532` |
-| `Pickup` | 玩家进入球形触发器后销毁拾取物 | `scripts/GameScripts/NativeAbi.cs:594` |
+| `DoorTrigger` | 进入触发器时设置开门状态，更新中平滑抬高门 | `scripts/GameScripts/Scripts/DoorTrigger.cs` |
+| `Pickup` | 玩家进入球形触发器后销毁拾取物 | `scripts/GameScripts/Scripts/Pickup.cs` |
 
 这是“物理只产生事件，玩法脚本决定后果”的例子。物理系统不知道“门”和“能量球”是什么，它只知道实体发生重叠。
 
@@ -738,7 +738,7 @@ SceneSerializer::save(world, path)
 | 3 | `entity.h`、`world.h`、`world.cpp` | 看懂 ECS 和 generation | 运行 `engine_tests.exe` 的实体测试 | 能解释悬空句柄为何失效 |
 | 4 | `transform_system.cpp`、`physics_world.cpp` | 看懂层级、角色移动和事件 | 把 Player 的 `moveSpeed` 改为 3.0 | 能描述键盘到速度再到位移的链路 |
 | 5 | `render_types.h`、`render_extraction.cpp`、`renderer.cpp` | 看懂渲染解耦 | 隐藏 Marker Ring 或修改点光强度 | 能画出 World 到 RenderFrame 的流程 |
-| 6 | `script_host.cpp`、`NativeAbi.cs` | 看懂 C ABI 和玩法脚本 | 修改门速度或开门高度 | 能解释 C# 如何取得速度并写回 |
+| 6 | `script_host.cpp`、`scripts/GameScripts/` | 看懂 C ABI 和玩法脚本 | 修改门速度或开门高度 | 能解释 C# 如何取得速度并写回 |
 | 7 | `editor.cpp`、`editor_session.h`、测试 | 看懂编辑器请求和 Play 快照 | 完成一次选择、修改、保存、Play、Stop | 能解释为什么 Stop 能恢复场景 |
 
 建议每课控制在 1–2 小时，先读代码，再做练习，最后用自己的话写下结论。不要只收藏结论而不跑程序。
@@ -876,7 +876,7 @@ rg -n "tryGet<CharacterController>" engine
 1. 先读 `world.h` 和 `world.cpp`，彻底理解 ECS。
 2. 再读 `transform_system.cpp` 和 `physics_world.cpp`，理解“数据如何被系统修改”。
 3. 然后读 `render_extraction.cpp`，理解模块边界。
-4. 最后读 `script_host.cpp` 和 `NativeAbi.cs`，理解跨语言边界。
+4. 最后读 `script_host.cpp` 和 `scripts/GameScripts/`，理解跨语言边界。
 
 如果只记一句话：
 

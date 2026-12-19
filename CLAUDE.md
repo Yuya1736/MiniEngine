@@ -110,7 +110,7 @@ engine_app
 
 ### C ABI 脚本边界
 
-`engine/scripting/include/l3d/scripting/script_abi.h` 是引擎与 C# 的唯一契约：固定 POD 布局、`L3D_EngineApiV1` 函数表、导出符号顺序（AbiVersion → Initialize → Catalog → Create/Update/Collision/Trigger/Destroy → Shutdown）。实体跨语言编码为 `generation << 32 | index`，无效句柄为 `UINT64_MAX`。C# 侧镜像在 `scripts/GameScripts/NativeAbi.cs`，不引用任何 C++ 头文件。C# 异常必须在导出函数内部捕获；C ABI 只返回状态码，异常不得跨越 DLL 边界。
+`engine/scripting/include/l3d/scripting/script_abi.h` 是引擎与 C# 的唯一契约：固定 POD 布局、`L3D_EngineApiV1` 函数表、导出符号顺序（AbiVersion → Initialize → Catalog → Create/Update/Collision/Trigger/Destroy → Shutdown）。实体跨语言编码为 `generation << 32 | index`，无效句柄为 `UINT64_MAX`。C# 侧镜像在 `scripts/GameScripts/Engine/NativeAbi.cs`（导出入口 `Engine/NativeExports.cs`、调用封装 `Engine/EngineApi.cs`、生命周期接口 `Engine/IScript.cs`、注册表 `Engine/ScriptRegistry.cs`），不引用任何 C++ 头文件；用户玩法脚本在 `scripts/GameScripts/Scripts/`，新脚本登记在 `Scripts/ScriptRegistration.cs`。C# 异常必须在导出函数内部捕获；C ABI 只返回状态码，异常不得跨越 DLL 边界。
 
 ### 编辑器与 Play 快照
 
@@ -126,11 +126,11 @@ C++ 模块边界用 `Result<T>` 返回错误，不使用异常传播失败；成
 
 ## 修改时必须同步的地方
 
-- 修改 `script_abi.h` 的字段、函数表顺序、字符串或句柄约定：递增 `L3D_SCRIPT_ABI_VERSION`，同步更新 `scripts/GameScripts/NativeAbi.cs` 的镜像结构和 `docs/04-interfaces.md`。否则新旧 DLL 会静默读写错位。
+- 修改 `script_abi.h` 的字段、函数表顺序、字符串或句柄约定：递增 `L3D_SCRIPT_ABI_VERSION`，同步更新 `scripts/GameScripts/Engine/NativeAbi.cs` 的镜像结构和 `docs/04-interfaces.md`。否则新旧 DLL 会静默读写错位。
 - 修改组件字段或场景 JSON 结构：同步 `scene_serializer.cpp`、`docs/04-interfaces.md` 和往返测试；不兼容变更需要提升场景版本。
 - 修改 `MeshVertex` 字段顺序：同步渲染器的顶点属性布局（`engine/renderer/src/renderer.cpp`）。
 - 新增引擎模块：用 `l3d_engine_library` 建库，按依赖顺序加入根 `CMakeLists.txt` 的 `add_subdirectory`；运行时模块不能反向依赖 editor。
-- 新增/重命名 C# 脚本类型或属性：同步 `NativeAbi.cs` 的目录与工厂、`assets/scenes/*.scene.json` 中的 `script.name`/`properties`。
+- 新增/重命名 C# 脚本类型或属性：同步 `scripts/GameScripts/Scripts/ScriptRegistration.cs` 的登记目录与工厂、`Scripts/ScriptJsonContext.cs` 的属性登记、`assets/scenes/*.scene.json` 中的 `script.name`/`properties`。
 - 修改资产类型或扩展名：同步 `AssetDatabase::inferType`、`.meta.json` 写入和资产测试。
 
 ## 边界与限制

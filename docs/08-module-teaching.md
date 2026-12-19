@@ -1791,7 +1791,7 @@ build\bin\Debug\engine_app.exe
 | `engine_scene` | 场景数据库：实体句柄 + 稀疏组件池 + 层级 + 序列化 + Play 快照 | `world.h`、`transform_system.cpp`、`scene_serializer.cpp` |
 | `engine_physics` | 运动学角色、AABB/球体重叠、触发器边沿事件、射线 | `physics_world.cpp` |
 | `engine_renderer` | 把 ECS 提取成 `RenderFrame`，再用 OpenGL 消费它 | `render_extraction.cpp`、`renderer.cpp` |
-| `engine_scripting` | 通过固定 C ABI 托管 C# 脚本实例与事件回调 | `script_host.cpp`、`NativeAbi.cs` |
+| `engine_scripting` | 通过固定 C ABI 托管 C# 脚本实例与事件回调 | `script_host.cpp`、`scripts/GameScripts/` |
 | `engine_editor` | 画 ImGui 面板，只写 `EditorRequests`，不直接改引擎 | `editor.cpp` |
 | `engine_app` | 唯一组合根：创建子系统、主循环、模式切换、Play 快照 | `application.cpp` |
 

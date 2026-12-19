@@ -63,7 +63,7 @@ ctest --test-dir build -C Debug --output-on-failure
 
 ### C# 在哪里接入
 
-可以把 ABI 看成两边约定好的函数签名、数据布局和句柄编码。C++ 通过 DLL 导出函数调用脚本的创建、更新、事件和销毁。C# 通过 `L3D_EngineApiV1` 函数表调用 C++，例如读取按键、设置速度、按标签找实体。两边用 `uint64` 传递实体句柄，高 32 位是 generation，低 32 位是 index。DLL 加载时注册脚本类型，`ScriptHost::start()` 才根据场景里的类型名和参数建立具体实例。NativeAOT 导出入口将异常转换为边界可处理的结果。 [C ABI 声明](../engine/scripting/include/l3d/scripting/script_abi.h) · [实例创建](../engine/scripting/src/script_host.cpp#L148) · [C# 导出实现](../scripts/GameScripts/NativeAbi.cs#L1020)
+可以把 ABI 看成两边约定好的函数签名、数据布局和句柄编码。C++ 通过 DLL 导出函数调用脚本的创建、更新、事件和销毁。C# 通过 `L3D_EngineApiV1` 函数表调用 C++，例如读取按键、设置速度、按标签找实体。两边用 `uint64` 传递实体句柄，高 32 位是 generation，低 32 位是 index。DLL 加载时注册脚本类型，`ScriptHost::start()` 才根据场景里的类型名和参数建立具体实例。NativeAOT 导出入口将异常转换为边界可处理的结果。 [C ABI 声明](../engine/scripting/include/l3d/scripting/script_abi.h) · [实例创建](../engine/scripting/src/script_host.cpp#L148) · [C ABI 导出实现](../scripts/GameScripts/Engine/NativeExports.cs) · [C# 接口镜像](../scripts/GameScripts/Engine/NativeAbi.cs) · [玩法脚本注册](../scripts/GameScripts/Scripts/ScriptRegistration.cs)
 
 ## 4. 从一次按键到屏幕上的像素
 
@@ -83,7 +83,7 @@ Window::pollEvents()
 
 **模拟有自己的时钟。** 渲染帧间隔随窗口和 GPU 状态变化。固定步累加器把时间换算成 `1/60` 秒的逻辑步，一帧可以推进零步或多步。假设上一帧没有余量，本帧耗时约 25 ms，就会推进一次并保留约 8.3 ms。默认每渲染帧最多推进五步，超额积压会丢弃。当前主循环直接渲染更新后的状态，累加器计算的 `alpha` 尚未接入画面插值。 [主循环](../app/src/application.cpp#L405) · [固定步实现](../engine/core/src/fixed_timestep.cpp#L18)
 
-**脚本提供意图，物理更新位置。** `PlayerController.Update()` 读 WASD，通过函数表写入角色速度。紧接着，物理用固定步积分速度，施加重力，按轴尝试移动并处理碰撞阻挡。玩家进入 `Door Sensor` 后，物理先记录进入事件。该渲染帧的所有固定步走完以后，`ScriptHost` 才调用 `DoorTrigger.OnTrigger()` 更新开门状态，之后的脚本更新会抬高门体。同样的触发路径允许 `Pickup` 销毁能量球，实体删除发生在物理遍历结束之后。 [模拟调度](../app/src/application.cpp#L363) · [物理步进](../engine/physics/src/physics_world.cpp#L213) · [开门脚本](../scripts/GameScripts/NativeAbi.cs#L650)
+**脚本提供意图，物理更新位置。** `PlayerController.Update()` 读 WASD，通过函数表写入角色速度。紧接着，物理用固定步积分速度，施加重力，按轴尝试移动并处理碰撞阻挡。玩家进入 `Door Sensor` 后，物理先记录进入事件。该渲染帧的所有固定步走完以后，`ScriptHost` 才调用 `DoorTrigger.OnTrigger()` 更新开门状态，之后的脚本更新会抬高门体。同样的触发路径允许 `Pickup` 销毁能量球，实体删除发生在物理遍历结束之后。 [模拟调度](../app/src/application.cpp#L363) · [物理步进](../engine/physics/src/physics_world.cpp#L213) · [开门脚本](../scripts/GameScripts/Scripts/DoorTrigger.cs)
 
 **画面分成提取、绘制、呈现三步。** 提取器从 `World` 收集视图和投影矩阵、相机位置、灯光，以及每个可见物体的世界矩阵和资产 GUID，打包为 `RenderFrame`。绘制阶段通过 GUID 获得网格和材质，按需上传 GPU 资源，写入 uniform，提交 `glDrawElements`，把结果画进带颜色和深度附件的 FBO。独立运行模式把颜色结果复制到窗口默认帧缓冲。编辑器则把离屏颜色纹理交给 ImGui 的 Viewport 面板，再绘制整套 UI。编辑器首轮生成 UI 时若纹理尚未创建，视口先显示占位。 [渲染提取](../engine/renderer/src/render_extraction.cpp#L20) · [OpenGL 绘制](../engine/renderer/src/renderer.cpp#L590) · [编辑器视口](../engine/editor/src/editor.cpp#L642)
 
